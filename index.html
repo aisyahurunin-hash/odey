@@ -13,10 +13,10 @@
   color-scheme:light;
 }
 html,body{height:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);overflow:hidden;
+body{margin:0;background:radial-gradient(circle at 50% 30%,#fbeeea,#efcfd0);color:var(--ink);font-family:var(--serif);overflow:hidden;
   padding-left:max(0px,env(safe-area-inset-left,0px));padding-right:max(0px,env(safe-area-inset-right,0px));
   -webkit-tap-highlight-color:transparent;user-select:none}
-#stage{position:relative;height:100%;max-width:480px;margin:0 auto;overflow:hidden;
+#stage{position:fixed;left:50%;top:0;width:430px;height:800px;transform-origin:50% 0;overflow:hidden;
   background:linear-gradient(#fbeeea,#f6dcd8)}
 .grain{position:absolute;inset:0;pointer-events:none;z-index:50;opacity:.5;mix-blend-mode:multiply;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .75 0 0 0 0 .6 0 0 0 0 .6 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
@@ -58,7 +58,7 @@ button{font-family:var(--serif);cursor:pointer}
 .prompt .t{display:inline-block;background:#fffaf5ee;border:1.5px solid var(--gold);border-radius:22px;padding:8px 20px;font-size:18px;font-weight:600;color:var(--berry);box-shadow:0 6px 16px #bf4a6926;pointer-events:auto}
 .prompt .t small{display:block;font-size:14px;color:var(--ink);font-weight:500;font-style:italic}
 .prompt button{pointer-events:auto;margin-top:8px;border:2px solid var(--gold);background:var(--berry);color:#fff;font-size:19px;font-weight:600;padding:9px 26px;border-radius:28px;box-shadow:0 6px 16px #bf4a6955}
-#cakeWrap{transform-origin:50% 100%;position:absolute;left:50%;bottom:34%;width:min(78%,330px);transform:translateX(-50%);z-index:10;transition:transform .8s,opacity .8s}
+#cakeWrap{transform-origin:50% 100%;position:absolute;left:50%;bottom:34%;width:min(78%,360px);transform:translateX(-50%);z-index:10;transition:transform .8s,opacity .8s}
 #cake{width:100%;display:block;overflow:visible}
 #tray{position:absolute;left:0;right:0;bottom:calc(132px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;gap:10px;z-index:30}
 #tray button{width:54px;height:54px;border-radius:50%;border:2px solid var(--gold);background:var(--cream);padding:6px;box-shadow:0 4px 10px #bf4a6933;transition:transform .15s}
@@ -192,7 +192,10 @@ for(var i=0;i<46;i++){var f=document.createElement('span');f.className='fl';var 
 
 /* confetti */
 var cv=$('#fx'),cx=cv.getContext('2d'),P=[],run=false;
-function fit(){var r=stage.getBoundingClientRect();cv.width=r.width;cv.height=r.height}
+var S=1;
+function fit(){var vw=document.documentElement.clientWidth,vh=document.documentElement.clientHeight,W,H;
+  if(vw/vh<.6){S=vw/430;W=430}else{S=vh/800;W=Math.max(430,Math.min(vw/S,720))}
+  H=vh/S;stage.style.width=W+'px';stage.style.height=H+'px';stage.style.transform='translateX(-50%) scale('+S+')';cv.width=W;cv.height=H}
 fit();addEventListener('resize',fit);
 function burst(x,y,n,spread){for(var i=0;i<n;i++){var a=R()*6.28,v=(R()*6+2)*(spread||1);
   P.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-4,r:R()*6.28,vr:R()*.3-.15,s:5+R()*7,c:CONF[i%CONF.length],k:i%4,l:1})}
@@ -205,7 +208,7 @@ function tick(){cx.clearRect(0,0,cv.width,cv.height);
     if(p.k==0)cx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);else if(p.k==1)heart(cx,p.s);else if(p.k==2){cx.beginPath();cx.arc(0,0,p.s/2.4,0,6.3);cx.fill()}else cx.fillRect(-p.s/3,-p.s/3,p.s*.66,p.s*.66);
     cx.restore()});
   if(P.length)requestAnimationFrame(tick);else run=false}
-function fromEl(el){var a=el.getBoundingClientRect(),b=stage.getBoundingClientRect();return{x:a.left-b.left+a.width/2,y:a.top-b.top+a.height/2}}
+function fromEl(el){var a=el.getBoundingClientRect(),b=stage.getBoundingClientRect();return{x:(a.left-b.left+a.width/2)/S,y:(a.top-b.top+a.height/2)/S}}
 
 /* 1. door */
 $('#openDoor').onclick=function(){sfx.door();this.style.display='none';$('#doors').classList.add('opened');
@@ -237,7 +240,7 @@ function decorate(){mode='deco';say('Hias kuenya dulu ya','ketuk hiasan di bawah
 function place(t){if(mode!=='deco'||placed>=SLOTS.length)return;sfx.place();var s=SLOTS[placed++];
   var g=document.createElementNS(NS,'g');g.setAttribute('transform','translate('+s[0]+' '+s[1]+') scale('+(s[1]==176?1.5:1)+')');
   g.innerHTML='<g class="pop">'+topping(t)+'</g>';$('#tops').appendChild(g);
-  var p=cake.getBoundingClientRect(),b=stage.getBoundingClientRect();burst(p.left-b.left+p.width*s[0]/260,p.top-b.top+p.height*s[1]/270,8,.5);
+  var p=cake.getBoundingClientRect(),b=stage.getBoundingClientRect();burst((p.left-b.left+p.width*s[0]/260)/S,(p.top-b.top+p.height*s[1]/270)/S,8,.5);
   if(placed<3)say('Hias kuenya dulu ya','ketuk hiasan di bawah, '+placed+' / 3 dulu');
   else say('Cantik banget!','tambah lagi boleh, atau lanjut','Udah cantik, lanjut',candles)}
 
